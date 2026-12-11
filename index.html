@@ -57,8 +57,8 @@ footer{font-size:12.5px;color:#5c675f;text-align:center;padding:0 16px 24px}
   </section>
 
   <section class="paso">
-    <h2><span class="n">2</span>Ubicación</h2>
-    <div id="ubic" class="estado">Se registra al tomar la foto (active la ubicación del celular).</div>
+    <h2><span class="n">2</span>Ubicación <span style="color:var(--rojo)">*</span></h2>
+    <div id="ubic" class="estado">Obligatoria. Se registra al tomar la foto: active la ubicación (GPS) del celular y permita el acceso cuando lo pida.</div>
     <button id="btnUbic" class="btn borde" type="button" style="margin-top:10px">Actualizar ubicación</button>
   </section>
 
@@ -235,6 +235,14 @@ $('btnEnviar').addEventListener('click', async ()=>{
   try{localStorage.setItem('rep_nombre',$('nombre').value.trim())}catch(e){}
   if(!SHEETS_URL){ el.className='estado err'; el.textContent='El registro no está configurado.'; return; }
   const b=$('btnEnviar'); b.disabled=true;
+  if(!pos){
+    el.className='estado'; el.textContent='Obteniendo la ubicación…';
+    await pedirUbicacion();
+    if(!pos){ b.disabled=false; el.className='estado err';
+      el.textContent='No se puede guardar sin ubicación. Active el GPS del celular, permita la ubicación para esta página y toque "Actualizar ubicación".';
+      $('ubic').scrollIntoView({behavior:'smooth',block:'center'}); return; }
+    pedirResello();
+  }
   if(resellando) await resellando;
   const envio = registrar();   // queda guardado en el celular al instante; el envío sigue en segundo plano
   el.className='estado ok'; el.textContent='✔ Reporte guardado. Enviando al Departamento de Investigación…';
