@@ -232,7 +232,7 @@ $('btnEnviar').addEventListener('click', async ()=>{
   const archivo = new File([fotoBlob], nombreFoto, {type:'image/jpeg'});
   if(navigator.canShare && navigator.canShare({files:[archivo]})){
     try{ await navigator.share({files:[archivo], text:txt, title:'Reporte cochinilla'}); st.className='estado ok'; st.textContent='Listo. Verifique que el mensaje llegó al chat de la empresa.'; return; }
-    catch(e){ if(e.name==='AbortError'){ st.className='estado'; st.textContent='WhatsApp cancelado. Puede tocar "Enviar por WhatsApp" de nuevo.'; return; } }
+    catch(e){ if(e.name==='AbortError'){ st.className='estado'; st.textContent='No se completó el envío a WhatsApp. Toque "Enviar por WhatsApp" de nuevo y elija WhatsApp → chat de la empresa.'; return; } }
   }
   // Respaldo: guarda la foto y abre el chat de la empresa con el texto
   const a=document.createElement('a'); a.href=URL.createObjectURL(fotoBlob); a.download=nombreFoto; document.body.appendChild(a); a.click(); a.remove();
