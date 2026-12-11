@@ -1,6 +1,6 @@
 # Reporte de sospecha de cochinilla blanca
 
-Formulario móvil para el personal de campo de Ingenio Madre Tierra: toma una foto con la cámara del celular, registra la ubicación GPS y el nombre de quien reporta, marca la foto con esos datos, la guarda en el registro (Google Sheets + Drive) y la envía por WhatsApp al Departamento de Investigación.
+Formulario móvil para el personal de campo de Ingenio Madre Tierra: toma una foto con la cámara del celular, registra la ubicación GPS y el nombre de quien reporta, marca la foto con esos datos, la con un solo botón GUARDAR la registra en Google Sheets + Drive, y la hoja envía un aviso inmediato por correo (con foto, datos y mapa) al Departamento de Investigación.
 
 - Página: `index.html` (un solo archivo, sin dependencias). Publicada con GitHub Pages.
 - Número de WhatsApp: constante `WHATSAPP` dentro de `index.html`.
@@ -16,3 +16,7 @@ Formulario móvil para el personal de campo de Ingenio Madre Tierra: toma una fo
 5. Copie la URL de la aplicación web (termina en `/exec`) y póngala en `SHEETS_URL` de `index.html`.
 
 Cada reporte crea una fila en la hoja "Reportes" (ID, fecha, nombre, finca/lote, coordenadas, enlace al mapa, enlace a la foto, estado) y guarda la foto en la carpeta de Drive "Reportes cochinilla – fotos".
+
+## Actualizar el código de la hoja
+
+Pegue el nuevo `apps-script/Code.gs`, guarde y vaya a **Implementar → Gestionar implementaciones → ✏️ Editar → Versión: Nueva versión → Implementar**. La URL `/exec` no cambia. Si pide permisos nuevos (enviar correo), autorícelos.

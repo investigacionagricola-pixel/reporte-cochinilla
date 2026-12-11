@@ -6,6 +6,9 @@
  */
 const HOJA = 'Reportes';
 const CARPETA_FOTOS = 'Reportes cochinilla – fotos';
+// Aviso por correo de cada reporte nuevo: va a la cuenta dueña de esta hoja.
+// Para avisar también a otras personas, agregue sus correos aquí, por ejemplo ['supervisor@empresa.com'].
+const CORREOS_EXTRA = [];
 const ENCABEZADOS = ['ID', 'Fecha y hora (celular)', 'Recibido', 'Nombre', 'Finca / lote',
                      'Latitud', 'Longitud', 'Precisión (m)', 'Mapa', 'Foto', 'Estado'];
 
@@ -26,23 +29,45 @@ function doPost(e) {
     const ids = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().flat() : [];
     if (ids.indexOf(d.id) >= 0) return json({ ok: true, duplicado: true });
 
-    let fotoUrl = '';
+    let fotoUrl = '', blob = null;
     if (d.foto) {
       const it = DriveApp.getFoldersByName(CARPETA_FOTOS);
       const carpeta = it.hasNext() ? it.next() : DriveApp.createFolder(CARPETA_FOTOS);
-      const blob = Utilities.newBlob(Utilities.base64Decode(d.foto), 'image/jpeg', d.archivo || (d.id + '.jpg'));
+      blob = Utilities.newBlob(Utilities.base64Decode(d.foto), 'image/jpeg', d.archivo || (d.id + '.jpg'));
       fotoUrl = carpeta.createFile(blob).getUrl();
     }
     const mapa = (d.lat != null && d.lon != null) ? 'https://maps.google.com/?q=' + d.lat + ',' + d.lon : '';
     sh.appendRow([d.id, d.fecha, new Date(), d.nombre || '', d.finca || '',
                   d.lat != null ? d.lat : '', d.lon != null ? d.lon : '', d.acc != null ? d.acc : '',
                   mapa, fotoUrl, 'Sospecha – pendiente de confirmación']);
+    try { avisar(d, mapa, fotoUrl, blob, ss.getUrl()); } catch (err) { console.error('Aviso por correo: ' + err); }
     return json({ ok: true, foto: fotoUrl });
   } catch (err) {
     return json({ ok: false, error: String(err) });
   } finally {
     lock.releaseLock();
   }
+}
+
+function avisar(d, mapa, fotoUrl, blob, hojaUrl) {
+  const para = [Session.getEffectiveUser().getEmail()].concat(CORREOS_EXTRA).filter(String).join(',');
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const fila = (k, v) => '<tr><td style="padding:4px 10px 4px 0;color:#555">' + k + '</td><td style="padding:4px 0"><b>' + v + '</b></td></tr>';
+  const html =
+    '<div style="font-family:Arial,sans-serif;max-width:560px">' +
+    '<div style="background:#173f24;color:#fff;padding:12px 16px;border-radius:8px 8px 0 0"><b>Reporte de sospecha: cochinilla blanca en caña</b><br>' +
+    '<i>Heliococcus summervillei</i>, pendiente de confirmación por laboratorio</div>' +
+    '<table style="margin:12px 0;font-size:14px">' +
+    fila('Reporta', esc(d.nombre)) + fila('Fecha y hora', esc(d.fecha)) +
+    fila('Finca / lote', esc(d.finca) || '—') +
+    fila('Ubicación', d.lat != null ? esc(d.lat + ', ' + d.lon) + ' (±' + esc(d.acc) + ' m)' : 'no disponible') +
+    '</table>' +
+    (mapa ? '<p><a href="' + mapa + '">Ver ubicación en el mapa</a></p>' : '') +
+    (blob ? '<p><img src="cid:foto" style="max-width:100%;border-radius:6px"></p>' : '') +
+    (fotoUrl ? '<p><a href="' + fotoUrl + '">Foto en Drive</a> · ' : '<p>') + '<a href="' + hojaUrl + '">Registro completo</a></p></div>';
+  const opciones = { to: para, subject: 'Reporte cochinilla: ' + (d.nombre || 'sin nombre') + ' · ' + (d.finca ? d.finca + ' · ' : '') + d.fecha, htmlBody: html };
+  if (blob) opciones.inlineImages = { foto: blob };
+  MailApp.sendEmail(opciones);
 }
 
 function doGet() { return json({ ok: true, servicio: 'Reportes cochinilla' }); }
