@@ -90,7 +90,7 @@ footer{font-size:12.5px;color:#5c675f;text-align:center;padding:0 16px 24px}
 const WHATSAPP = '50251235320';   // ej. 50212345678 (502 = Guatemala)
 const SHEETS_URL = 'https://script.google.com/macros/s/AKfycbyaCEwtXvNc61Y61qhybJbaA5sx6q7XcHkoSOCdOxXLmf-kc1mq37n8Yj0llEcRAgX1/exec';   // URL /exec de Google Apps Script (vacío = no guarda registro)
 const $ = id => document.getElementById(id);
-let pos = null, fotoBlob = null, nombreFoto = '', fotoOriginal = null, fotoB64 = '', tFoto = null, resellando = null, repId = '';
+let pos = null, fotoBlob = null, nombreFoto = '', fotoOriginal = null, tFoto = null, resellando = null, repId = '';
 
 function pad(n){return String(n).padStart(2,'0')}
 function fechaTxt(d){return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
@@ -136,7 +136,7 @@ async function sellar(file){
   const bmp = await createImageBitmap(file, {imageOrientation:'from-image'}).catch(()=>null);
   let src = bmp;
   if(!src){ src = await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(file);}); }
-  const W0 = src.width, H0 = src.height, k = Math.min(1, 1280/Math.max(W0,H0));
+  const W0 = src.width, H0 = src.height, k = Math.min(1, 4096/Math.max(W0,H0));   // resolución original de la cámara (tope 4096 px por memoria del celular)
   const W = Math.round(W0*k), H = Math.round(H0*k);
   const fs = Math.max(18, Math.round(W/34)), band = Math.round(fs*3.9);
   const c = document.createElement('canvas'); c.width=W; c.height=H+band;
@@ -156,26 +156,31 @@ async function sellar(file){
   g.font='500 '+Math.round(fs*.85)+'px system-ui,Arial,sans-serif';
   const nm=$('nombre').value.trim();
   g.fillText((nm?'Reporta: '+nm+'   ·   ':'')+(f?'Finca / lote: '+f+'   ·   ':'')+'Pendiente de confirmación por laboratorio', x, y, W-2*x);
-  return await new Promise(r=>c.toBlob(r,'image/jpeg',.8));
+  return await new Promise(r=>c.toBlob(r,'image/jpeg',.95));
 }
 
 function aB64(blob){return new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.readAsDataURL(blob);});}
 async function resellar(){
   if(!fotoOriginal) return;
   try{ fotoBlob = await sellar(fotoOriginal); }catch(err){ fotoBlob = fotoOriginal; }
-  fotoB64 = await aB64(fotoBlob);
   $('foto').src = URL.createObjectURL(fotoBlob); $('foto').style.display='block';
 }
 function pedirResello(){ resellando = resellar(); return resellando; }
 
-/* ---------- Registro en Google Sheets (con cola si no hay señal) ---------- */
-const COLA='rep_cola';
-function leerCola(){try{return JSON.parse(localStorage.getItem(COLA)||'[]')}catch(e){return []}}
-function guardarCola(c){try{localStorage.setItem(COLA,JSON.stringify(c));return true}catch(e){return false}}
+/* ---------- Registro en Google Sheets: cola en el celular (IndexedDB) si no hay señal ---------- */
+let _db=null;
+function db(){ if(_db) return _db; _db=new Promise((ok,ko)=>{const q=indexedDB.open('reportes_cochinilla',1);
+  q.onupgradeneeded=()=>q.result.createObjectStore('cola',{keyPath:'id'}); q.onsuccess=()=>ok(q.result); q.onerror=()=>ko(q.error);}); return _db; }
+async function tx(modo,fn){ const d=await db(); return new Promise((ok,ko)=>{const t=d.transaction('cola',modo); const st=t.objectStore('cola'); const r=fn(st);
+  t.oncomplete=()=>ok(r&&r.result); t.onerror=()=>ko(t.error);}); }
+const leerCola = ()=>tx('readonly',st=>st.getAll()).then(x=>x||[]).catch(()=>[]);
+const ponerCola = r=>tx('readwrite',st=>st.put(r));
+const quitarCola = id=>tx('readwrite',st=>st.delete(id));
 async function subir(r){
-  const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),25000);
+  const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),300000);
   try{
-    const res=await fetch(SHEETS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(r),signal:ctl.signal});
+    const cuerpo={...r, foto: r.blob ? await aB64(r.blob) : ''}; delete cuerpo.blob;
+    const res=await fetch(SHEETS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(cuerpo),signal:ctl.signal});
     const j=await res.json().catch(()=>({ok:res.ok})); return !!j.ok;
   }catch(e){ return false; } finally{ clearTimeout(to); }
 }
@@ -187,15 +192,14 @@ function vaciarCola(){
 }
 function vaciarCola2(){
   vaciando=(async()=>{
-    for(const r of leerCola()){
-      if(await subir(r)){ guardarCola(leerCola().filter(x=>x.id!==r.id)); }
-      else break;
+    for(const r of await leerCola()){
+      if(await subir(r)) await quitarCola(r.id); else break;
     }
   })().finally(()=>{ vaciando=null; mostrarCola(); });
   return vaciando;
 }
-function mostrarCola(){
-  if(!SHEETS_URL) return; const n=leerCola().length, el=$('registro');
+async function mostrarCola(){
+  if(!SHEETS_URL) return; const n=(await leerCola()).length, el=$('registro');
   if(n){ el.className='estado err'; el.textContent=(n>1? n+' reportes pendientes':'Reporte pendiente')+' de enviar (sin señal). Quedó guardado en este celular y se enviará solo al abrir esta página con señal.'; }
   else if(el.textContent){ el.className='estado ok'; el.textContent='✔ Reporte guardado y enviado al Departamento de Investigación.'; }
 }
@@ -204,11 +208,10 @@ async function registrar(){
   const r={id:repId, fecha:fechaTxt(tFoto||d),
            nombre:$('nombre').value.trim(), finca:$('finca').value.trim(),
            lat:pos?+pos.lat.toFixed(6):null, lon:pos?+pos.lon.toFixed(6):null, acc:pos?pos.acc:null,
-           foto:fotoB64, archivo:nombreFoto};
-  const c=leerCola().filter(x=>x.id!==r.id); c.push(r);
-  if(!guardarCola(c)){ guardarCola(c.slice(0,-1)); return await subir(r); }
+           blob:fotoBlob, archivo:nombreFoto};
+  try{ await ponerCola(r); }catch(e){ return await subir(r); }
   await vaciarCola();
-  return !leerCola().some(x=>x.id===r.id);
+  return !(await leerCola()).some(x=>x.id===r.id);
 }
 
 $('camara').addEventListener('click', ()=>{ if(!pos) pedirUbicacion(); });
@@ -242,7 +245,10 @@ $('btnEnviar').addEventListener('click', async ()=>{
 });
 $('btnNuevo').addEventListener('click', ()=>{ location.reload(); });
 try{const n=localStorage.getItem('rep_nombre'); if(n) $('nombre').value=n;}catch(e){}
-actualizarChat(); if(leerCola().length){ $('registro').textContent=' '; } mostrarCola(); vaciarCola();
+actualizarChat();
+leerCola().then(c=>{ if(c.length){ $('registro').textContent=' '; } mostrarCola(); vaciarCola(); });
+// Migra reportes pendientes de la versión anterior (guardados en localStorage)
+try{ const viejos=JSON.parse(localStorage.getItem('rep_cola')||'[]'); if(viejos.length){ Promise.all(viejos.map(v=>{ const b=v.foto? new Blob([Uint8Array.from(atob(v.foto),c=>c.charCodeAt(0))],{type:'image/jpeg'}):null; delete v.foto; v.blob=b; return ponerCola(v); })).then(()=>{ localStorage.removeItem('rep_cola'); vaciarCola(); }); } }catch(e){}
 window.addEventListener('online', vaciarCola);
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') vaciarCola(); });
 </script>
