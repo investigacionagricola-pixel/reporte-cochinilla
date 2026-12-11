@@ -78,6 +78,7 @@ footer{font-size:12.5px;color:#5c675f;text-align:center;padding:0 16px 24px}
       ENVIAR POR WHATSAPP
     </button>
     <div id="envio" class="estado"></div>
+    <div id="registro" class="estado"></div>
     <a id="btnChat" class="btn borde" style="margin-top:10px" target="_blank" rel="noopener">Abrir chat de la empresa (solo texto)</a>
     <p class="nota">Al enviar, elija el chat de WhatsApp de la empresa. Si el celular no permite adjuntar la foto automáticamente, se guarda en la galería y se abre el chat: adjúntela con el clip 📎.</p>
   </section>
@@ -88,8 +89,9 @@ footer{font-size:12.5px;color:#5c675f;text-align:center;padding:0 16px 24px}
 
 <script>
 const WHATSAPP = '50251235320';   // ej. 50212345678 (502 = Guatemala)
+const SHEETS_URL = '';   // URL /exec de Google Apps Script (vacío = no guarda registro)
 const $ = id => document.getElementById(id);
-let pos = null, fotoBlob = null, nombreFoto = '';
+let pos = null, fotoBlob = null, nombreFoto = '', fotoOriginal = null, fotoB64 = '', tFoto = null, resellando = null, repId = '';
 
 function pad(n){return String(n).padStart(2,'0')}
 function fechaTxt(d){return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
@@ -158,33 +160,79 @@ async function sellar(file){
   return await new Promise(r=>c.toBlob(r,'image/jpeg',.86));
 }
 
+function aB64(blob){return new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.readAsDataURL(blob);});}
+async function resellar(){
+  if(!fotoOriginal) return;
+  try{ fotoBlob = await sellar(fotoOriginal); }catch(err){ fotoBlob = fotoOriginal; }
+  fotoB64 = await aB64(fotoBlob);
+  $('foto').src = URL.createObjectURL(fotoBlob); $('foto').style.display='block';
+}
+function pedirResello(){ resellando = resellar(); return resellando; }
+
+/* ---------- Registro en Google Sheets (con cola si no hay señal) ---------- */
+const COLA='rep_cola';
+function leerCola(){try{return JSON.parse(localStorage.getItem(COLA)||'[]')}catch(e){return []}}
+function guardarCola(c){try{localStorage.setItem(COLA,JSON.stringify(c));return true}catch(e){return false}}
+async function subir(r){
+  const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),25000);
+  try{
+    const res=await fetch(SHEETS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(r),signal:ctl.signal});
+    const j=await res.json().catch(()=>({ok:res.ok})); return !!j.ok;
+  }catch(e){ return false; } finally{ clearTimeout(to); }
+}
+let vaciando=false;
+async function vaciarCola(){
+  if(!SHEETS_URL || vaciando) return; vaciando=true;
+  try{
+    for(const r of leerCola()){
+      if(await subir(r)){ guardarCola(leerCola().filter(x=>x.id!==r.id)); }
+      else break;
+    }
+  } finally { vaciando=false; mostrarCola(); }
+}
+function mostrarCola(){
+  if(!SHEETS_URL) return; const n=leerCola().length, el=$('registro');
+  if(n){ el.className='estado err'; el.textContent=n+' reporte(s) pendiente(s) de guardar en el registro. Se guardarán solos al abrir esta página con señal.'; }
+  else if(el.dataset.ok || el.textContent){ el.className='estado ok'; el.textContent='✔ Reporte guardado en el registro del Departamento de Investigación.'; }
+}
+function registrar(){
+  if(!SHEETS_URL) return;
+  const d=new Date();
+  const r={id:repId, fecha:fechaTxt(tFoto||d),
+           nombre:$('nombre').value.trim(), finca:$('finca').value.trim(),
+           lat:pos?+pos.lat.toFixed(6):null, lon:pos?+pos.lon.toFixed(6):null, acc:pos?pos.acc:null,
+           foto:fotoB64, archivo:nombreFoto};
+  const c=leerCola().filter(x=>x.id!==r.id); c.push(r);
+  if(!guardarCola(c)){ guardarCola(c.slice(0,-1)); subir(r).then(ok=>{ if(ok) $('registro').dataset.ok=1; mostrarCola(); }); return; }
+  $('registro').dataset.ok=1; mostrarCola(); vaciarCola();
+}
+
 $('camara').addEventListener('click', ()=>{ if(!pos) pedirUbicacion(); });
 $('camara').addEventListener('change', async e=>{
   const file = e.target.files && e.target.files[0]; if(!file) return;
   $('txtCam').textContent='PROCESANDO…';
   if(!pos) await pedirUbicacion();
-  try{
-    fotoBlob = await sellar(file);
-    const d=new Date();
-    nombreFoto = 'Reporte_cochinilla_'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'_'+pad(d.getHours())+pad(d.getMinutes())+'.jpg';
-    $('foto').src = URL.createObjectURL(fotoBlob); $('foto').style.display='block';
-    $('btnEnviar').disabled=false;
-  }catch(err){ fotoBlob=file; nombreFoto=file.name||'foto.jpg'; $('btnEnviar').disabled=false; }
+  fotoOriginal = file; tFoto = new Date(); repId = tFoto.getTime()+'-'+Math.random().toString(36).slice(2,7);
+  nombreFoto = 'Reporte_cochinilla_'+tFoto.getFullYear()+pad(tFoto.getMonth()+1)+pad(tFoto.getDate())+'_'+pad(tFoto.getHours())+pad(tFoto.getMinutes())+'.jpg';
+  await pedirResello();
+  $('btnEnviar').disabled=false;
   $('txtCam').textContent='TOMAR OTRA FOTO';
   actualizarChat();
 });
-$('btnUbic').addEventListener('click', pedirUbicacion);
-['finca','nombre'].forEach(id=>$(id).addEventListener('input', actualizarChat));
+$('btnUbic').addEventListener('click', async ()=>{ await pedirUbicacion(); if(fotoOriginal) pedirResello(); });
+['finca','nombre'].forEach(id=>{ $(id).addEventListener('input', actualizarChat); $(id).addEventListener('change', ()=>{ if(fotoOriginal) pedirResello(); }); });
 
 $('btnEnviar').addEventListener('click', async ()=>{
   const st=$('envio');
   if(!$('nombre').value.trim()){ st.className='estado err'; st.textContent='Escriba su nombre antes de enviar.'; $('nombre').focus(); return; }
   try{localStorage.setItem('rep_nombre',$('nombre').value.trim())}catch(e){}
+  if(resellando) await resellando;
+  registrar();
   const txt = mensaje();
   const archivo = new File([fotoBlob], nombreFoto, {type:'image/jpeg'});
   if(navigator.canShare && navigator.canShare({files:[archivo]})){
     try{ await navigator.share({files:[archivo], text:txt, title:'Reporte cochinilla'}); st.className='estado ok'; st.textContent='Listo. Verifique que el mensaje llegó al chat de la empresa.'; return; }
-    catch(e){ if(e.name==='AbortError'){ st.className='estado'; st.textContent='Envío cancelado.'; return; } }
+    catch(e){ if(e.name==='AbortError'){ st.className='estado'; st.textContent='WhatsApp cancelado. Puede tocar "Enviar por WhatsApp" de nuevo.'; return; } }
   }
   // Respaldo: guarda la foto y abre el chat de la empresa con el texto
   const a=document.createElement('a'); a.href=URL.createObjectURL(fotoBlob); a.download=nombreFoto; document.body.appendChild(a); a.click(); a.remove();
@@ -192,7 +240,9 @@ $('btnEnviar').addEventListener('click', async ()=>{
   setTimeout(()=>{ location.href = waURL(); }, 600);
 });
 try{const n=localStorage.getItem('rep_nombre'); if(n) $('nombre').value=n;}catch(e){}
-actualizarChat();
+actualizarChat(); mostrarCola(); vaciarCola();
+window.addEventListener('online', vaciarCola);
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') vaciarCola(); });
 </script>
 </body>
 </html>
