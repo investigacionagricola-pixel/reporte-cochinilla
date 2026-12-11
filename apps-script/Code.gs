@@ -9,6 +9,10 @@ const CARPETA_FOTOS = 'Reportes cochinilla – fotos';
 // Aviso por correo de cada reporte nuevo: va a la cuenta dueña de esta hoja.
 // Para avisar también a otras personas, agregue sus correos aquí, por ejemplo ['supervisor@empresa.com'].
 const CORREOS_EXTRA = [];
+// Aviso por WhatsApp (CallMeBot, gratuito, solo al número que lo activó).
+// Pegue aquí la APIKEY que CallMeBot le responde por WhatsApp. Vacío = sin aviso por WhatsApp.
+const CALLMEBOT_TELEFONO = '+50251235320';
+const CALLMEBOT_APIKEY = '';
 const ENCABEZADOS = ['ID', 'Fecha y hora (celular)', 'Recibido', 'Nombre', 'Finca / lote',
                      'Latitud', 'Longitud', 'Precisión (m)', 'Mapa', 'Foto', 'Estado'];
 
@@ -41,6 +45,7 @@ function doPost(e) {
                   d.lat != null ? d.lat : '', d.lon != null ? d.lon : '', d.acc != null ? d.acc : '',
                   mapa, fotoUrl, 'Sospecha – pendiente de confirmación']);
     try { avisar(d, mapa, fotoUrl, blob, ss.getUrl()); } catch (err) { console.error('Aviso por correo: ' + err); }
+    try { avisarWhatsApp(d, mapa, fotoUrl, ss.getUrl()); } catch (err) { console.error('Aviso por WhatsApp: ' + err); }
     return json({ ok: true, foto: fotoUrl });
   } catch (err) {
     return json({ ok: false, error: String(err) });
@@ -68,6 +73,27 @@ function avisar(d, mapa, fotoUrl, blob, hojaUrl) {
   const opciones = { to: para, subject: 'Reporte cochinilla: ' + (d.nombre || 'sin nombre') + ' · ' + (d.finca ? d.finca + ' · ' : '') + d.fecha, htmlBody: html };
   if (blob) opciones.inlineImages = { foto: blob };
   MailApp.sendEmail(opciones);
+}
+
+function avisarWhatsApp(d, mapa, fotoUrl, hojaUrl) {
+  if (!CALLMEBOT_APIKEY) return;
+  const t = ['*Reporte de sospecha: cochinilla blanca en caña*',
+             '(_Heliococcus summervillei_, pendiente de confirmación)',
+             'Reporta: ' + (d.nombre || '—'),
+             'Finca / lote: ' + (d.finca || '—'),
+             'Fecha y hora: ' + d.fecha,
+             'Ubicación: ' + (mapa || 'no disponible'),
+             'Foto: ' + (fotoUrl || '—'),
+             'Registro: ' + hojaUrl].join('\n');
+  const url = 'https://api.callmebot.com/whatsapp.php?phone=' + encodeURIComponent(CALLMEBOT_TELEFONO) +
+              '&text=' + encodeURIComponent(t) + '&apikey=' + encodeURIComponent(CALLMEBOT_APIKEY);
+  const r = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+  if (r.getResponseCode() >= 300) console.error('CallMeBot ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));
+}
+
+/** Para probar el aviso por WhatsApp desde el editor: seleccione esta función y toque Ejecutar. */
+function probarWhatsApp() {
+  avisarWhatsApp({ nombre: 'Prueba', finca: '', fecha: new Date().toLocaleString('es-GT') }, '', '', SpreadsheetApp.getActiveSpreadsheet().getUrl());
 }
 
 function doGet() { return json({ ok: true, servicio: 'Reportes cochinilla' }); }

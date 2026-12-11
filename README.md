@@ -20,3 +20,10 @@ Cada reporte crea una fila en la hoja "Reportes" (ID, fecha, nombre, finca/lote,
 ## Actualizar el código de la hoja
 
 Pegue el nuevo `apps-script/Code.gs`, guarde y vaya a **Implementar → Gestionar implementaciones → ✏️ Editar → Versión: Nueva versión → Implementar**. La URL `/exec` no cambia. Si pide permisos nuevos (enviar correo), autorícelos.
+
+## Aviso por WhatsApp (CallMeBot)
+
+1. Desde el celular con el WhatsApp de la empresa, guarde el contacto **+34 644 45 70 57** y envíele: `I allow callmebot to send me messages`. Responde con su APIKEY (si no llega en 2 minutos, pruebe con +34 621 34 34 03 o espere 24 h).
+2. En `Code.gs`, pegue la clave en `CALLMEBOT_APIKEY`, guarde, ejecute `probarWhatsApp` y publique una **Nueva versión**.
+
+Servicio gratuito para uso personal: solo envía texto al número que lo activó (la foto va como enlace a Drive).
