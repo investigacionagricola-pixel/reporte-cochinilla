@@ -136,7 +136,7 @@ async function sellar(file){
   const bmp = await createImageBitmap(file, {imageOrientation:'from-image'}).catch(()=>null);
   let src = bmp;
   if(!src){ src = await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(file);}); }
-  const W0 = src.width, H0 = src.height, k = Math.min(1, 1600/Math.max(W0,H0));
+  const W0 = src.width, H0 = src.height, k = Math.min(1, 1280/Math.max(W0,H0));
   const W = Math.round(W0*k), H = Math.round(H0*k);
   const fs = Math.max(18, Math.round(W/34)), band = Math.round(fs*3.9);
   const c = document.createElement('canvas'); c.width=W; c.height=H+band;
@@ -156,7 +156,7 @@ async function sellar(file){
   g.font='500 '+Math.round(fs*.85)+'px system-ui,Arial,sans-serif';
   const nm=$('nombre').value.trim();
   g.fillText((nm?'Reporta: '+nm+'   ·   ':'')+(f?'Finca / lote: '+f+'   ·   ':'')+'Pendiente de confirmación por laboratorio', x, y, W-2*x);
-  return await new Promise(r=>c.toBlob(r,'image/jpeg',.86));
+  return await new Promise(r=>c.toBlob(r,'image/jpeg',.8));
 }
 
 function aB64(blob){return new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.readAsDataURL(blob);});}
@@ -231,12 +231,14 @@ $('btnEnviar').addEventListener('click', async ()=>{
   if(!$('nombre').value.trim()){ el.className='estado err'; el.textContent='Escriba su nombre antes de guardar.'; $('nombre').focus(); return; }
   try{localStorage.setItem('rep_nombre',$('nombre').value.trim())}catch(e){}
   if(!SHEETS_URL){ el.className='estado err'; el.textContent='El registro no está configurado.'; return; }
-  const b=$('btnEnviar'); b.disabled=true; el.className='estado'; el.textContent='Guardando y enviando…';
+  const b=$('btnEnviar'); b.disabled=true;
   if(resellando) await resellando;
-  const ok = await registrar();
+  const envio = registrar();   // queda guardado en el celular al instante; el envío sigue en segundo plano
+  el.className='estado ok'; el.textContent='✔ Reporte guardado. Enviando al Departamento de Investigación…';
+  $('btnNuevo').classList.remove('oculto');
+  const ok = await envio;
   if(ok){ el.className='estado ok'; el.textContent='✔ Reporte guardado y enviado al Departamento de Investigación.'; }
   else mostrarCola();
-  $('btnNuevo').classList.remove('oculto');
 });
 $('btnNuevo').addEventListener('click', ()=>{ location.reload(); });
 try{const n=localStorage.getItem('rep_nombre'); if(n) $('nombre').value=n;}catch(e){}
