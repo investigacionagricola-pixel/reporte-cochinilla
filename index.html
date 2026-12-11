@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173f24">
+<title>Reportar sospecha de cochinilla blanca · Ingenio Madre Tierra</title>
+<style>
+:root{--verde:#173f24;--verde2:#2c6236;--medio:#6f9e3a;--suave:#e7efd9;--marfil:#fbf9f2;--ambar:#e2a11b;--rojo:#b3261e;--tinta:#1f2a22}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--marfil);color:var(--tinta);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Inter,Arial,sans-serif;font-size:17px;line-height:1.4}
+header{background:var(--verde);color:#fff;padding:14px 16px 16px;display:flex;gap:12px;align-items:center}
+header .logo{background:#fff;border-radius:8px;padding:4px;flex:0 0 auto}
+header .logo img{height:46px;display:block}
+header h1{font-size:19px;margin:0;line-height:1.2}
+header p{margin:3px 0 0;font-size:13.5px;opacity:.85}
+main{padding:14px 14px 40px;max-width:560px;margin:0 auto}
+.paso{background:#fff;border:1px solid #dfe6d3;border-radius:12px;padding:14px;margin-bottom:12px}
+.paso h2{font-size:15px;margin:0 0 8px;color:var(--verde2);display:flex;gap:8px;align-items:center;text-transform:uppercase;letter-spacing:.4px}
+.paso h2 .n{background:var(--verde2);color:#fff;border-radius:50%;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.btn{display:flex;width:100%;align-items:center;justify-content:center;gap:10px;border:0;border-radius:10px;padding:16px;font-size:18px;font-weight:800;letter-spacing:.5px;cursor:pointer;text-decoration:none;font-family:inherit}
+.btn.ambar{background:var(--ambar);color:#241700}
+.btn.verde{background:var(--verde2);color:#fff}
+.btn.borde{background:#fff;color:var(--verde2);border:2px solid var(--verde2);font-size:15.5px;padding:12px}
+.btn:disabled{opacity:.45}
+.btn svg{width:26px;height:26px;flex:0 0 auto}
+.estado{font-size:14.5px;margin-top:8px}
+.estado.ok{color:var(--verde2)} .estado.err{color:var(--rojo)}
+#foto{display:none;margin-top:10px;width:100%;border-radius:8px;border:1px solid #dfe6d3}
+label.campo{display:block;font-size:14px;font-weight:600;margin:8px 0 4px}
+input[type=text]{width:100%;font-size:17px;padding:11px;border:1px solid #c9d3bd;border-radius:8px;font-family:inherit}
+.nota{font-size:13.5px;color:#4b574e;margin:8px 0 0}
+.aviso{background:var(--suave);border-left:5px solid var(--medio);border-radius:8px;padding:11px 13px;font-size:14.5px;margin-bottom:12px}
+.aviso b{color:var(--verde)}
+.tel{font-weight:800;color:var(--verde);white-space:nowrap}
+footer{font-size:12.5px;color:#5c675f;text-align:center;padding:0 16px 24px}
+.oculto{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><img alt="Ingenio Madre Tierra" src="data:image/jpeg;base64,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"></div>
+  <div><h1>Reportar sospecha de cochinilla blanca</h1><p>Personal de campo · Ingenio Madre Tierra</p></div>
+</header>
+<main>
+  <div class="aviso"><b>Antes de reportar:</b> no arranque hojas ni traslade material vegetal a otros sectores. El monitor no recolecta muestras. La sospecha en campo <b>no es confirmación</b>: la confirma el laboratorio de CENGICAÑA.</div>
+
+  <section class="paso">
+    <h2><span class="n">1</span>Foto del ejemplar</h2>
+    <label class="btn ambar" for="camara">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.8"/></svg>
+      <span id="txtCam">TOMAR FOTO</span>
+    </label>
+    <input id="camara" type="file" accept="image/*" capture="environment" class="oculto">
+    <img id="foto" alt="Foto tomada con ubicación">
+    <p class="nota">Acérquese a la hoja, vaina o tallo donde vio el insecto. La foto queda marcada con fecha, hora y coordenadas.</p>
+  </section>
+
+  <section class="paso">
+    <h2><span class="n">2</span>Ubicación</h2>
+    <div id="ubic" class="estado">Se registra al tomar la foto (active la ubicación del celular).</div>
+    <button id="btnUbic" class="btn borde" type="button" style="margin-top:10px">Actualizar ubicación</button>
+  </section>
+
+  <section class="paso">
+    <h2><span class="n">3</span>Datos de quien reporta</h2>
+    <label class="campo" for="nombre">Nombre de quien reporta <span style="color:var(--rojo)">*</span></label>
+    <input id="nombre" type="text" autocomplete="name" placeholder="Obligatorio">
+    <label class="campo" for="finca">Finca / lote (opcional)</label>
+    <input id="finca" type="text" autocomplete="off">
+    <p class="nota">El nombre se recuerda en este celular para el próximo reporte.</p>
+  </section>
+
+  <section class="paso">
+    <h2><span class="n">4</span>Enviar</h2>
+    <button id="btnEnviar" class="btn verde" type="button" disabled>
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>
+      ENVIAR POR WHATSAPP
+    </button>
+    <div id="envio" class="estado"></div>
+    <a id="btnChat" class="btn borde" style="margin-top:10px" target="_blank" rel="noopener">Abrir chat de la empresa (solo texto)</a>
+    <p class="nota">Al enviar, elija el chat de WhatsApp de la empresa. Si el celular no permite adjuntar la foto automáticamente, se guarda en la galería y se abre el chat: adjúntela con el clip 📎.</p>
+  </section>
+
+  <div class="aviso">Sin datos o sin WhatsApp: llame al Departamento de Investigación, <span class="tel">Tel. 5123-5320 y 4149-5951</span>.</div>
+</main>
+<footer>Información técnica: CENGICAÑA, Programa CAÑAMIP · Reportes al Departamento de Investigación, Ingenio Madre Tierra</footer>
+
+<script>
+const WHATSAPP = '50251235320';   // ej. 50212345678 (502 = Guatemala)
+const $ = id => document.getElementById(id);
+let pos = null, fotoBlob = null, nombreFoto = '';
+
+function pad(n){return String(n).padStart(2,'0')}
+function fechaTxt(d){return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
+function coordTxt(){return pos ? pos.lat.toFixed(6)+', '+pos.lon.toFixed(6) : ''}
+function mapa(){return pos ? 'https://maps.google.com/?q='+pos.lat.toFixed(6)+','+pos.lon.toFixed(6) : ''}
+
+function pedirUbicacion(){
+  const el = $('ubic');
+  if(!('geolocation' in navigator)){el.className='estado err';el.textContent='Este celular no permite obtener la ubicación.';return Promise.resolve();}
+  el.className='estado'; el.textContent='Buscando ubicación GPS…';
+  return new Promise(res=>{
+    navigator.geolocation.getCurrentPosition(p=>{
+      pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:Math.round(p.coords.accuracy),t:new Date()};
+      el.className='estado ok';
+      el.innerHTML='✔ '+coordTxt()+' (precisión ±'+pos.acc+' m)<br><a href="'+mapa()+'" target="_blank" rel="noopener">Ver en el mapa</a>';
+      actualizarChat(); res();
+    },e=>{
+      el.className='estado err';
+      el.textContent = e.code===1 ? 'Permiso de ubicación negado. Actívelo para este sitio en el navegador y toque "Actualizar ubicación".'
+                                  : 'No se obtuvo la ubicación. Salga a cielo abierto y toque "Actualizar ubicación".';
+      res();
+    },{enableHighAccuracy:true,timeout:20000,maximumAge:30000});
+  });
+}
+
+function mensaje(){
+  const d = new Date();
+  const l = ['*REPORTE DE SOSPECHA: cochinilla blanca en caña*',
+             '(_Heliococcus summervillei_, pendiente de confirmación)',
+             'Fecha y hora: '+fechaTxt(d)];
+  if(pos){ l.push('Ubicación: '+coordTxt()+' (±'+pos.acc+' m)'); l.push('Mapa: '+mapa()); }
+  else l.push('Ubicación: no disponible');
+  const f=$('finca').value.trim(), n=$('nombre').value.trim();
+  if(f) l.push('Finca / lote: '+f);
+  if(n) l.push('Reporta: '+n);
+  l.push(fotoBlob ? 'Foto adjunta.' : 'Foto: pendiente.');
+  return l.join('\n');
+}
+function waURL(){return 'https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent(mensaje())}
+function actualizarChat(){$('btnChat').href = waURL();}
+
+async function sellar(file){
+  const bmp = await createImageBitmap(file, {imageOrientation:'from-image'}).catch(()=>null);
+  let src = bmp;
+  if(!src){ src = await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(file);}); }
+  const W0 = src.width, H0 = src.height, k = Math.min(1, 1600/Math.max(W0,H0));
+  const W = Math.round(W0*k), H = Math.round(H0*k);
+  const fs = Math.max(18, Math.round(W/34)), band = Math.round(fs*3.9);
+  const c = document.createElement('canvas'); c.width=W; c.height=H+band;
+  const g = c.getContext('2d');
+  g.drawImage(src,0,0,W,H);
+  g.fillStyle='#173f24'; g.fillRect(0,H,W,band);
+  g.fillStyle='#e2a11b'; g.fillRect(0,H,W,Math.max(3,fs/6));
+  g.fillStyle='#fff'; g.textBaseline='top';
+  const x = Math.round(fs*.7); let y = H + Math.round(fs*.55);
+  g.font='700 '+fs+'px system-ui,Arial,sans-serif';
+  g.fillText('Sospecha de cochinilla blanca · Ingenio Madre Tierra', x, y, W-2*x);
+  y += Math.round(fs*1.12);
+  g.font='500 '+Math.round(fs*.95)+'px system-ui,Arial,sans-serif';
+  g.fillText(fechaTxt(new Date())+(pos?'   ·   '+coordTxt()+'  ±'+pos.acc+' m':'   ·   ubicación no disponible'), x, y, W-2*x);
+  y += Math.round(fs*1.12);
+  const f=$('finca').value.trim();
+  g.font='500 '+Math.round(fs*.85)+'px system-ui,Arial,sans-serif';
+  const nm=$('nombre').value.trim();
+  g.fillText((nm?'Reporta: '+nm+'   ·   ':'')+(f?'Finca / lote: '+f+'   ·   ':'')+'Pendiente de confirmación por laboratorio', x, y, W-2*x);
+  return await new Promise(r=>c.toBlob(r,'image/jpeg',.86));
+}
+
+$('camara').addEventListener('click', ()=>{ if(!pos) pedirUbicacion(); });
+$('camara').addEventListener('change', async e=>{
+  const file = e.target.files && e.target.files[0]; if(!file) return;
+  $('txtCam').textContent='PROCESANDO…';
+  if(!pos) await pedirUbicacion();
+  try{
+    fotoBlob = await sellar(file);
+    const d=new Date();
+    nombreFoto = 'Reporte_cochinilla_'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'_'+pad(d.getHours())+pad(d.getMinutes())+'.jpg';
+    $('foto').src = URL.createObjectURL(fotoBlob); $('foto').style.display='block';
+    $('btnEnviar').disabled=false;
+  }catch(err){ fotoBlob=file; nombreFoto=file.name||'foto.jpg'; $('btnEnviar').disabled=false; }
+  $('txtCam').textContent='TOMAR OTRA FOTO';
+  actualizarChat();
+});
+$('btnUbic').addEventListener('click', pedirUbicacion);
+['finca','nombre'].forEach(id=>$(id).addEventListener('input', actualizarChat));
+
+$('btnEnviar').addEventListener('click', async ()=>{
+  const st=$('envio');
+  if(!$('nombre').value.trim()){ st.className='estado err'; st.textContent='Escriba su nombre antes de enviar.'; $('nombre').focus(); return; }
+  try{localStorage.setItem('rep_nombre',$('nombre').value.trim())}catch(e){}
+  const txt = mensaje();
+  const archivo = new File([fotoBlob], nombreFoto, {type:'image/jpeg'});
+  if(navigator.canShare && navigator.canShare({files:[archivo]})){
+    try{ await navigator.share({files:[archivo], text:txt, title:'Reporte cochinilla'}); st.className='estado ok'; st.textContent='Listo. Verifique que el mensaje llegó al chat de la empresa.'; return; }
+    catch(e){ if(e.name==='AbortError'){ st.className='estado'; st.textContent='Envío cancelado.'; return; } }
+  }
+  // Respaldo: guarda la foto y abre el chat de la empresa con el texto
+  const a=document.createElement('a'); a.href=URL.createObjectURL(fotoBlob); a.download=nombreFoto; document.body.appendChild(a); a.click(); a.remove();
+  st.className='estado'; st.textContent='La foto se guardó en el celular. Adjúntela en el chat con el clip 📎.';
+  setTimeout(()=>{ location.href = waURL(); }, 600);
+});
+try{const n=localStorage.getItem('rep_nombre'); if(n) $('nombre').value=n;}catch(e){}
+actualizarChat();
+</script>
+</body>
+</html>
